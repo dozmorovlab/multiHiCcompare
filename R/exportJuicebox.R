@@ -28,7 +28,9 @@
 #'     will allow you to visualize where your DIRs occur on the heatmap
 #'     of the interactions. Please see the included vignette on using
 #'     Juicebox to visualize multiHiCcompare results. This can be accessed
-#'     with browseVignettes("multiHiCcompare").
+#'     with browseVignettes("multiHiCcompare"). The annotations used in 
+#'     the vignette are in the "extdata/rao2017Annotations.txt" file 
+#'     of the package.
 #' @return A text file containing annotations for input into Juicebox.
 #' @export
 #' @examples 

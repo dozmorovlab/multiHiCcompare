@@ -164,3 +164,17 @@ test_that("exportJuicebox works", {
   res2$chr[3] <- 29
   expect_equal(export(res2)$chr1, c("chr22", "chr23", "chr29"))
 })
+
+test_that("Juicebox annotations for the vignette are correct", {
+  file <- system.file("extdata", "rao2017Annotations.txt", package = "multiHiCcompare")
+  annotations <- read.delim(file)
+  expect_equal(nrow(annotations), 11286)
+  expect_setequal(annotations$chr1, paste0("chr", c(1:22, "X")))
+  expect_equal(annotations$chr2, annotations$chr1)
+  # same format as in exportJuicebox()
+  exported <- tempfile()
+  on.exit(unlink(exported))
+  exportJuicebox(hicexp_diff, file_name = exported)
+  expect_equal(readLines(file, 1), readLines(exported, 1))
+  expect_equal(sapply(annotations, class), sapply(read.delim(exported), class))
+})

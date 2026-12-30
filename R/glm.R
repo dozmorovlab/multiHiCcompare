@@ -23,7 +23,7 @@
 #'     by Robinson and Smyth (2008) for a difference in mean between
 #'     the groups. These exact tests are applied to the Hi-C data
 #'     on a distance group basis using "progressive pooling" of 
-#'     distances. 
+#'     distances, see details in \code{\link{fastlo}}. 
 #'     
 #'     Positive logFC values indicate higher interaction frequencies
 #'     in the second group as compared with the first, reference, 
@@ -120,7 +120,8 @@ hic_exactTest <- function(hicexp, parallel = FALSE, p.method = "fdr", max.pool =
 #'     
 #' @details This function performs the specified edgeR GLM based test
 #'     on a per distance basis on the Hi-C data. Distances groups
-#'     are pooled using "progressive pooling". There are 3 options
+#'     are pooled using "progressive pooling", see details in
+#'     \code{\link{fastlo}}. There are 3 options
 #'     for the type of GLM based test to be used which is specified
 #'     with the method option. \cr
 #'     \code{QLFTest} will use edgeR's glmQLFit and glmQLFTest functions which

@@ -58,6 +58,13 @@ This function performs the fast loess (fastlo)
    The "progressive pooling" is used to split up the Hi-C matrix by unit 
    distance. Fastlo
    is then performed on the MA plots for each distance pool. 
+   The first pool has the shortest distance, the second pool has 
+   the next two distances, the third pool has the next three, and 
+   so on. The longest distances, defined by \code{max.pool}, 
+   make the last pool. Pools with fewer than 500 interactions are
+   combined with the previous pool (the first one, with the next pool). 
+   The last pool is not combined, so it may have fewer than 500 
+   interactions, e.g., in low resolution or sparse data. 
    See Stansfield et al (2018)
    for full description.
 }

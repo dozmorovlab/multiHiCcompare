@@ -40,7 +40,7 @@ This function performs the edgeR exact test on a per distance
     by Robinson and Smyth (2008) for a difference in mean between
     the groups. These exact tests are applied to the Hi-C data
     on a distance group basis using "progressive pooling" of 
-    distances. 
+    distances, see details in \code{\link{fastlo}}. 
     
     Positive logFC values indicate higher interaction frequencies
     in the second group as compared with the first, reference, 

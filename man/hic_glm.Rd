@@ -62,7 +62,8 @@ Function to perform GLM differential analysis on Hi-C experiment
 \details{
 This function performs the specified edgeR GLM based test
     on a per distance basis on the Hi-C data. Distances groups
-    are pooled using "progressive pooling". There are 3 options
+    are pooled using "progressive pooling", see details in
+    \code{\link{fastlo}}. There are 3 options
     for the type of GLM based test to be used which is specified
     with the method option. \cr
     \code{QLFTest} will use edgeR's glmQLFit and glmQLFTest functions which

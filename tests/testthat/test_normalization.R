@@ -50,3 +50,25 @@ test_that("hic_scale works", {
   expect_equal(unlist(libs[3, -1], use.names = FALSE), 
                rep(min(unlist(original[3, -1])), 4))
 })
+
+test_that("small distance pools are combined, except the last one", {
+  pool_rows <- function(rows) {
+    pools <- lapply(seq_along(rows), function(i) data.table::data.table(D = rep(i - 1, rows[i])))
+    unname(vapply(.check_tables(pools), nrow, 1L))
+  }
+  expect_equal(pool_rows(c(600, 700, 800)), c(600, 700, 800))
+  # with the previous pool
+  expect_equal(pool_rows(c(600, 499, 800)), c(1099, 800))
+  # the first pool, with the next one
+  expect_equal(pool_rows(c(100, 200, 300, 800)), c(600, 800))
+  # the last pool is kept
+  expect_equal(pool_rows(c(600, 700, 50)), c(600, 700, 50))
+  expect_equal(pool_rows(50), 50)
+})
+
+test_that("progressive pooling works", {
+  tab <- data.table::data.table(D = rep(0:19, each = 1000))
+  pools <- .get_dist_tables(tab, max.pool = 0.7)
+  distances <- unname(lapply(pools, function(x) unique(x$D)))
+  expect_equal(distances, list(0, 1:2, 3:5, 6:9, 10:19))
+})

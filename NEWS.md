@@ -15,7 +15,8 @@
   chromosomes in `pval_heatmap()`, `perm_test()`, `exportJuicebox()`,
   `hic_filter()`, and `hic_scale()`.
 * Remove `metap`, `GenomeInfoDb`, and `GenomeInfoDbData` dependencies, suggest
-  `HiCcompare`, update documentation (#23) and website.
+  `HiCcompare`, include annotations for the Juicebox vignette, update
+  documentation (#23) and website.
 
 # multiHiCcompare 1.31.1 (2026-07-09)
 
