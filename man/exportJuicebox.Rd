@@ -11,14 +11,17 @@ exportJuicebox(
   p.adj_cutoff = 0.01,
   D_cutoff = 1,
   file_name = "juiceboxAnnotations.txt",
-  color = "0,0,255"
+  color = "0,0,255",
+  chrXY = max(results(hicexp)$chr) <= 24
 )
 }
 \arguments{
 \item{hicexp}{A hicexp object which has been compared.}
 
 \item{logfc_cutoff}{The logFC value you wish to filter
-by. Defaults to 1.}
+by. Defaults to 1. If several coefficients or contrasts
+were tested together, at least one logFC should pass 
+the cutoff.}
 
 \item{logcpm_cutoff}{The logCPM cutoff you wish to
 filter by. Defaults to 1.}
@@ -36,6 +39,11 @@ Defaults to 1.}
 value in form of "0,0,255". Defaults to color code for
 blue. This will determine the color of the annotations
 on the Juicebox heatmap.}
+
+\item{chrXY}{Logical, should chromosomes 23 and 24 be exported
+as chrX and chrY? Defaults to TRUE, unless the data include
+higher chromosome numbers, i.e., the genome has more 
+autosomes.}
 }
 \value{
 A text file containing annotations for input into Juicebox.
@@ -51,9 +59,11 @@ This function is meant to filter the results of
     will allow you to visualize where your DIRs occur on the heatmap
     of the interactions. Please see the included vignette on using
     Juicebox to visualize multiHiCcompare results. This can be accessed
-    with browseVignettes("multiHiCcompare").
+    with browseVignettes("multiHiCcompare"). The annotations used in 
+    the vignette are in the "extdata/rao2017Annotations.txt" file 
+    of the package.
 }
 \examples{
 data('hicexp_diff')
-exportJuicebox(hicexp_diff, file_name = "juiceboxAnnotations.txt") 
+exportJuicebox(hicexp_diff, file_name = tempfile(fileext = ".txt")) 
 }

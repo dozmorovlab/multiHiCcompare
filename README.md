@@ -1,108 +1,91 @@
-# [multiHiCcompare](https://dozmorovlab.github.io/multiHiCcompare/)
+# multiHiCcompare
 
 <!-- badges: start -->
-[![BioC status](http://www.bioconductor.org/shields/build/release/bioc/multiHiCcompare.svg)](https://bioconductor.org/checkResults/release/bioc-LATEST/multiHiCcompare)
-[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://www.tidyverse.org/lifecycle/#stable)
+[![R-CMD-check](https://github.com/dozmorovlab/multiHiCcompare/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dozmorovlab/multiHiCcompare/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/dozmorovlab/multiHiCcompare/actions/workflows/pkgdown.yaml/badge.svg)](https://dozmorovlab.github.io/multiHiCcompare/)
+[![Bioconductor release](https://bioconductor.org/shields/build/release/bioc/multiHiCcompare.svg)](https://bioconductor.org/checkResults/release/bioc-LATEST/multiHiCcompare)
+[![Bioconductor devel](https://bioconductor.org/shields/build/devel/bioc/multiHiCcompare.svg)](https://bioconductor.org/checkResults/devel/bioc-LATEST/multiHiCcompare)
 <!-- badges: end -->
 
 ## Overview
 
-`multiHiCcompare` is an extension of the original [HiCcompare R package](http://bioconductor.org/packages/HiCcompare/). `multiHiCcompare` provides functions for the joint normalization and comparison of complex Hi-C experiments. `multiHiCcompare` operates on processed Hi-C data in the form of sparse upper triangular matrices.
+`multiHiCcompare` is an R/Bioconductor package for the joint normalization and comparison of multiple Hi-C datasets, with two or more groups and multiple samples per group. It is an extension of [HiCcompare](https://bioconductor.org/packages/HiCcompare/), which compares two Hi-C datasets.
 
-`multiHiCcompare` accepts four-column text files storing chromatin interaction matrices in a sparse matrix format. There are many sources of public Hi-C data such as the [Aiden Lab](http://aidenlab.org/data.html) (`.hic` files) and the [Mirnylab FTP site](http://cooler.readthedocs.io/en/latest/index.html) (`.cool` files). `multiHiCcompare` performs differential chromatin interaction analysis between two biological conditions, one or multiple Hi-C matrices per condition.  
+`multiHiCcompare` operates on processed Hi-C data, i.e., chromatin interaction matrices in the sparse upper triangular or BEDPE formats. There are many sources of public Hi-C data, such as the [Aiden Lab](http://aidenlab.org/data.html) (`.hic` files) and the [4DN data portal](https://data.4dnucleome.org/) (`.cool` files). The main functions are:
 
-`multiHiCcompare` implements a cyclic loess joint normalization algorithm to remove bias between multiple Hi-C datasets and prepare them for comparison. `multiHiCcompare` also provides a general linear model-based difference detection method, implemented in the `edgeR` R package. 
+- `make_hicexp()` - combines Hi-C matrices into a `Hicexp` object and filters interactions
+- `cyclic_loess()` and `fastlo()` - jointly normalize the data to remove biases between datasets
+- `hic_exactTest()` and `hic_glm()` - detect differential interactions between groups at each distance using the `edgeR` package. `hic_glm()` can account for batches and other covariates
+- `topDirs()`, `manhattan_hicexp()`, `perm_test()`, `exportJuicebox()` - summarize, visualize, test for enrichment, and export differentially interacting regions
 
-The main functions of `multiHiCcompare` are:
-
-- `cyclic_loess()` and `fastlo()` for performing joint normalization.
-- `hic_exactTest()` and `hic_glm()` for performing comparisons between experimental conditions.
-
-Some example Hi-C data are included in the package. Refer to the `multiHiCcompare` vignette for full usage instructions, `vignette("multiHiCcompare")`
+See the [Get started](https://dozmorovlab.github.io/multiHiCcompare/articles/multiHiCcompare.html) vignette for the full workflow, and the [Changelog](https://dozmorovlab.github.io/multiHiCcompare/news/index.html) for the latest changes.
 
 ## Installation
 
-First, make sure you have all dependencies installed in R.
+Install the release version from [Bioconductor](https://bioconductor.org/packages/multiHiCcompare/):
 
-``` r
-install.packages(c('dplyr', 'data.table', 'devtools', 'qqman', 'metap', 'pheatmap', 'pbapply'))
-
+```r
 if (!requireNamespace("BiocManager", quietly = TRUE))
     install.packages("BiocManager")
-BiocManager::install(c("BiocParallel", "HiCcompare", "edgeR", "GenomicRanges", "GenomeInfoDbData"))
+BiocManager::install("multiHiCcompare")
 ```
 
-To install `multiHiCcompare` from Bioconductor, use the following commands.
+Or, install the development version from GitHub:
 
-``` r
-# It is recommended to use the GitHub release until the next Bioconductor update
-# BiocManager::install("multiHiCcompare")
-# library(multiHiCcompare)
+```r
+BiocManager::install("dozmorovlab/multiHiCcompare")
 ```
 
-Or to install the latest version of `multiHiCcompare` directly from the GitHub.
+To convert `.cool`, HiC-Pro, and full Hi-C matrices, also install `HiCcompare`:
 
-``` r
-library(devtools)
-# Stable release
-install_github('dozmorovlab/multiHiCcompare', build_vignettes = TRUE)
-# Developmental version
-# install_github('jstansfield0/multiHiCcompare', build_vignettes = TRUE)
-library(multiHiCcompare)
+```r
+BiocManager::install("HiCcompare")
 ```
 
 ## Usage
 
-To use `multiHiCcompare`, you will first need to obtain some Hi-C data. Data is available from the sources listed in the overview, along with many others. You will need to extract the data and read it into R as either a 3 column sparse upper triangular matrix and then combine it with an additional column for the chromosome. Hi-C data ready to be used in `multiHiCcompare` should look like the following:
+Hi-C data should have four columns, the chromosome, the start of the first interacting region, the start of the second interacting region, and the interaction frequency (IF):
 
-``` r
+```
   chr  region1  region2 IF
 1  22 16000000 16000000 11
 2  22 16100000 16100000  1
 3  22 16200000 16200000  3
-4  22 16300000 16300000 15
-5  22 16400000 16400000  3
-6  22 16400000 16500000  1
 ...
 ```
 
-The four columns correspond to the chromosome, the start location of the first interacting region (in base pairs), the start location of the second interacting region, and the interaction frequency (IF) of the interaction. 
+The example below compares two groups of HCT-116 cell line samples, three samples per group, chromosome 22 at 100kb resolution. These data are included in the package.
 
-Below is an example analysis of a Hi-C experiment.
-
-``` r
-# load data
+```r
 library(multiHiCcompare)
-data("r1", "r2", "r3", "r4")
+data("HCT116_r1", "HCT116_r2", "HCT116_r3", "HCT116_r4", "HCT116_r5", "HCT116_r6")
 
-# make hicexp object
-hicexp <- make_hicexp(r1, r2, r3, r4, groups = c(1, 1, 2, 2))
+# Create the `Hicexp` object
+hicexp <- make_hicexp(HCT116_r1, HCT116_r2, HCT116_r3, 
+                      HCT116_r4, HCT116_r5, HCT116_r6, 
+                      groups = c(1, 1, 1, 2, 2, 2))
 
-# jointly normalize data
-hicexp <- cyclic_loess(hicexp)
+# Jointly normalize the data
+hicexp <- fastlo(hicexp)
 
-# compare groups
+# Detect differential interactions
 hicexp <- hic_exactTest(hicexp)
 
-# view manhattan plot of results
-manhattan_hicexp(hicexp)
+# View the top differentially interacting regions
+topDirs(hicexp)
+manhattan_hicexp(hicexp, pval_aggregate = "count")
 ```
+
+For more examples, see `browseVignettes("multiHiCcompare")`, our [tutorial](https://doi.org/10.1002/cpbi.76) on the detection of differentially interacting chromatin regions in Current Protocols in Bioinformatics, and the [HiCcompareWorkshop](https://github.com/mdozmorov/HiCcompareWorkshop) presented at the Bioconductor 2020 conference.
 
 ## Citation
 
-Stansfield, John C, Kellen G Cresswell, and Mikhail G Dozmorov. [MultiHiCcompare: Joint Normalization and Comparative Analysis of Complex Hi-C Experiments](https://doi.org/10.1093/bioinformatics/btz048). _Bioinformatics_, January 22, 2019. 
+Please cite `multiHiCcompare` if you use it in your analysis:
 
-## Learn more
-
-Stansfield, John C., Duc Tran, Tin Nguyen, and Mikhail G. Dozmorov. [R Tutorial: Detection of Differentially Interacting Chromatin Regions From Multiple Hi-C Datasets](https://doi.org/10.1002/cpbi.76). Current Protocols in Bioinformatics, May 2019
-
-[HiCcompareWorkshop](https://github.com/mdozmorov/HiCcompareWorkshop) - "Detection of Differentially Interacting Chromatin Regions From Multiple Hi-C Datasets" workshop presented on Bioconductor 2020 conference
-
+Stansfield, John C., Kellen G. Cresswell, and Mikhail G. Dozmorov. "[multiHiCcompare: Joint Normalization and Comparative Analysis of Complex Hi-C Experiments](https://doi.org/10.1093/bioinformatics/btz048)." Bioinformatics 35, no. 17 (September 2019): 2916-2923.
 
 ## Contributions & Support
 
-[issue](https://github.com/dozmorovlab/HiCcompare/issues) for any of these or contact the author directly: [@jstansfield0](https://github.com/jstansfield0) (stansfieldjc@vcu.edu)
+Suggestions for new features and bug reports are welcome. Please create a new [issue](https://github.com/dozmorovlab/multiHiCcompare/issues).
 
-## Contributors
-
-Authors: [@jstansfield0](https://github.com/jstansfield0) (stansfieldjc@vcu.edu) & [@mdozmorov](https://github.com/mdozmorov) (mikhail.dozmorov@vcuhealth.org)
+Authors: [@jstansfield0](https://github.com/jstansfield0) and [@mdozmorov](https://github.com/mdozmorov) (maintainer).

@@ -21,3 +21,4 @@ results of lapply or bplapply
 \description{
 Function to apply either biocParallel or standard lapply
 }
+\keyword{internal}

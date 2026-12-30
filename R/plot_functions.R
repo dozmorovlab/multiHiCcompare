@@ -1,7 +1,8 @@
 #' Make MD plots for all combinations of a condition
 #' 
 #' @importFrom graphics abline legend lines par persp
-#'     points smoothScatter axis
+#'     points smoothScatter
+#' @importFrom KernSmooth bkde2D
 #' @param hicexp A hicexp object.
 #' @param prow The number of rows to use for the 
 #'    grid of MD plots. Defaults to 3.
@@ -112,6 +113,7 @@ MD_composite <- function(hicexp, plot.chr = NA, D.range = 1) {
     stop("You must compare the Hi-C data first before using 
          this plot function")
   }
+  .check_one_logFC(results(hicexp))
   
   # check D.range
   if (D.range > 1 | D.range <= 0) {
@@ -162,7 +164,7 @@ MD_composite <- function(hicexp, plot.chr = NA, D.range = 1) {
   }
   
   
-  # smooth scatter version
+  # smooth scatter version, requires the KernSmooth package
   smoothScatter(D, M, xlab = xlab, ylab = ylab, main = title, cex.main = 0.85)
   abline(h = 0)
   if (!is.na(p.val[1])) {
@@ -203,8 +205,9 @@ MD_composite <- function(hicexp, plot.chr = NA, D.range = 1) {
 #'     -log10(p-values) * sign(logFC) 
 #'     to visualize where the
 #'     significant differences between the datasets
-#'     are occuring on the genome. 
-#' @return A heatmap
+#'     are occuring on the genome. Interactions that were
+#'     not tested are shown in gray.
+#' @return A heatmap for each chromosome
 #' @examples 
 #' data("hicexp_diff")
 #' pval_heatmap(hicexp_diff, chr = 22)
@@ -223,40 +226,45 @@ pval_heatmap <- function(hicexp, alpha = NA, chr = 0) {
     stop("The value of chr selected does not appear in the hicexp")
   }
   
-  # if chr = 0 split data up by chr
-  if (chr == 0) {
-    chr.list <- split(results(hicexp), results(hicexp)$chr)
-  } else {
-    # otherwise subset data to just the selected chr
-    chr.list <- list(subset(results(hicexp)[chr == chr,]))
+  .check_one_logFC(results(hicexp))
+  
+  # split data up by chr
+  chr.list <- split(results(hicexp), results(hicexp)$chr)
+  # subset data to just the selected chr
+  if (chr != 0) {
+    chr.list <- chr.list[as.character(chr)]
   }
   
-  # convert to sparse matrix
-  m <- lapply(chr.list, function(x) {
-    new.table <- cbind(x$region1, x$region2, x$p.adj)
-    return(new.table)
-  })
-  
-  # convert to full matrix
-  m <- lapply(m, HiCcompare::sparse2full) 
-  
-  # get fold change
-  fc<- lapply(chr.list, function(x) {
-    new.table <- cbind(x$region1, x$region2, x$logFC)
-    return(new.table)
-  })
-  fc <- lapply(fc, HiCcompare::sparse2full)
-  # remove non significant values from matrix if alpha is set to a value
-  if (!is.na(alpha)) {
-    for (i in seq_len(length(m))) {
-      m[[i]][m[[i]] >= alpha] <- 1
-    }
-  }
   # plot heatmap
-  mapply(function(m, fc) {
-    pheatmap::pheatmap(-log10(m) * sign(fc), cluster_rows = FALSE, 
-                       cluster_cols = FALSE, show_rownames = FALSE, 
-                       show_colnames = FALSE)
-    }, 
-    m, fc, SIMPLIFY = FALSE)
+  lapply(chr.list, function(x) {
+    m <- .pval_matrix(x, resolution(hicexp), alpha)
+    # pheatmap cannot make a color scale if all values are the same
+    breaks <- if (length(unique(m[!is.na(m)])) > 1) NA else seq(-1, 1, length.out = 101)
+    pheatmap::pheatmap(m, cluster_rows = FALSE, cluster_cols = FALSE, 
+                       show_rownames = FALSE, show_colnames = FALSE, breaks = breaks)
+  })
+}
+
+# Make a symmetric matrix of -log10(p-values) * sign(logFC) for one chromosome.
+# Interactions that were not tested are NA
+.pval_matrix <- function(res, resolution, alpha = NA) {
+  p <- .nonzero(res$p.adj)
+  # remove non significant values if alpha is set to a value
+  if (!is.na(alpha)) {
+    p[p >= alpha] <- 1
+  }
+  bins <- seq(min(res$region1), max(res$region2), by = resolution)
+  index <- cbind(match(res$region1, bins), match(res$region2, bins))
+  m <- matrix(NA_real_, nrow = length(bins), ncol = length(bins))
+  m[index] <- -log10(p) * sign(res$logFC)
+  m[index[, 2:1, drop = FALSE]] <- m[index]
+  return(m)
+}
+
+# logFC cannot be plotted if several coefficients or contrasts were tested together
+.check_one_logFC <- function(res) {
+  if (!"logFC" %in% names(res)) {
+    stop("This plot needs results for one coefficient or contrast, but several ",
+         "of them were tested together: ", toString(.logFC_names(res)))
+  }
 }

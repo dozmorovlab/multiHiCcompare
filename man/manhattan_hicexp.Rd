@@ -17,9 +17,9 @@ manhattan_hicexp(
 detected}
 
 \item{pval_aggregate}{string denoting the p-value method to
-use for plotting. Options are "standard", "fisher",
+use for plotting. Options are "standard" (Default), "fisher",
 "sidak", and "count". "standard" plots a manhattan plot
-using all individual p-values (very slow, use with caution).  
+using all individual p-values (slow for large datasets).  
 "fisher", or "sidak" methods use the Fisher's
 or the Sidak method, respectively, for combining p-values
 for each region which are then plotted on the -log10(p-value) Y-axis.
@@ -33,7 +33,7 @@ generate the plot be returned?}
 
 \item{p.adj_cutoff}{The adjusted p-value cutoff to be used for 
 calling an interaction significant. This is
-only used if method = 'count'. Defaults to 
+only used if pval_aggregate = 'count'. Defaults to 
 0.05.}
 
 \item{plot.chr}{A numeric value indicating a specific
@@ -57,7 +57,7 @@ This function is used to create a manhattan
     be visualized with \code{pval_aggregate = "standard"}. 
     Alternatively the p-values for all these interactions
     can be combined using either Fisher's, or the
-    Sidac method of combining p-values. Additionally
+    Sidak method of combining p-values. Additionally
     the "count" option will plot based on the number of times
     each region was found to be involved in a signficantly 
     different interaction. The 

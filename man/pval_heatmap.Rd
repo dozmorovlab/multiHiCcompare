@@ -21,7 +21,7 @@ you want to plot. Set to 0 to plot all chromosomes
 in the dataset.}
 }
 \value{
-A heatmap
+A heatmap for each chromosome
 }
 \description{
 Function to visualize p-values from multiHiCcompare results
@@ -34,7 +34,8 @@ The goal of this function is to visualize
     -log10(p-values) * sign(logFC) 
     to visualize where the
     significant differences between the datasets
-    are occuring on the genome.
+    are occuring on the genome. Interactions that were
+    not tested are shown in gray.
 }
 \examples{
 data("hicexp_diff")

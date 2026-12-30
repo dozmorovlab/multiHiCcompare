@@ -1,7 +1,7 @@
 Package: multiHiCcompare
 Title: Normalize and detect differences between Hi-C datasets when replicates 
   of each experimental condition are available
-Version: 1.31.1
+Version: 1.33.1
 Authors@R: c(
     person(given = "Mikhail",
            family = "Dozmorov",
@@ -27,20 +27,17 @@ Depends: R (>= 4.0.0)
 Imports: 
     data.table,
     dplyr,
-    HiCcompare,
     edgeR,
     BiocParallel,
     qqman,
     pheatmap,
+    KernSmooth,
     methods,
     GenomicRanges,
     graphics,
     stats,
     utils,
-    pbapply,
-    GenomeInfoDbData,
-    GenomeInfoDb,
-    metap
+    pbapply
 biocViews: Software,
   HiC, Sequencing, Normalization
 License: MIT + file LICENSE
@@ -49,8 +46,10 @@ LazyData: true
 Suggests: knitr,
     rmarkdown,
     testthat,
-    BiocStyle
+    BiocStyle,
+    HiCcompare
 VignetteBuilder: knitr
 BugReports: https://github.com/dozmorovlab/multiHiCcompare/issues
-URL: https://github.com/dozmorovlab/multiHiCcompare
+URL: https://dozmorovlab.github.io/multiHiCcompare/,
+    https://github.com/dozmorovlab/multiHiCcompare
 Config/roxygen2/version: 8.0.0

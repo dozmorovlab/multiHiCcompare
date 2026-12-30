@@ -32,6 +32,13 @@
 #'    The "progressive pooling" is used to split up the Hi-C matrix by unit 
 #'    distance. Fastlo
 #'    is then performed on the MA plots for each distance pool. 
+#'    The first pool has the shortest distance, the second pool has 
+#'    the next two distances, the third pool has the next three, and 
+#'    so on. The longest distances, defined by \code{max.pool}, 
+#'    make the last pool. Pools with fewer than 500 interactions are
+#'    combined with the previous pool (the first one, with the next pool). 
+#'    The last pool is not combined, so it may have fewer than 500 
+#'    interactions, e.g., in low resolution or sparse data. 
 #'    See Stansfield et al (2018)
 #'    for full description. 
 #'   
@@ -137,7 +144,8 @@ fastlo <- function(hicexp, iterations = 3, span = 0.7, parallel = FALSE,
   return(table_by_dist)
 }
 
-# check to make sure number of rows for each table is not less than 500
+# Combine tables having less than 500 rows with the previous table (the first one,
+# with the next table). The last table is not combined and may have less than 500 rows
 .check_tables <- function(table_by_dist) {
   min.row <- 500
   # get row numbers
@@ -149,7 +157,7 @@ fastlo <- function(hicexp, iterations = 3, span = 0.7, parallel = FALSE,
     while (length(small_D) > 0) {
       i <- small_D[1]
       # check if first distance has less than min.row
-      if(i==length(table_by_dist)){ # if it reach to the end, forget it
+      if(i==length(table_by_dist)){ # keep the last table as is
         return(table_by_dist)
       }
       if (table_by_dist[[i]]$D[1] == 0 | i==1) { # if i==1, it is the first one
