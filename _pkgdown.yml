@@ -1,0 +1,58 @@
+url: https://dozmorovlab.github.io/multiHiCcompare/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#1a627c"
+
+home:
+  title: "multiHiCcompare: joint normalization and comparison of multiple Hi-C datasets"
+  description: >
+    R/Bioconductor package for joint normalization and detection of differential
+    chromatin interactions in multiple Hi-C datasets.
+  links:
+  - text: "HiCcompare (two datasets)"
+    href: https://bioconductor.org/packages/HiCcompare/
+  - text: "Paper (Bioinformatics, 2019)"
+    href: https://doi.org/10.1093/bioinformatics/btz048
+  - text: "Tutorial (Current Protocols, 2019)"
+    href: https://doi.org/10.1002/cpbi.76
+
+navbar:
+  structure:
+    left: [vignette, articles, reference, news]
+    right: [search, bioc, github, lightswitch]
+  components:
+    vignette:
+      text: Get started
+      href: articles/multiHiCcompare.html
+    bioc:
+      text: Bioconductor
+      href: https://bioconductor.org/packages/multiHiCcompare/
+
+articles:
+- title: Main vignettes
+  navbar: ~
+  contents:
+    - multiHiCcompare
+    - juiceboxVisualization
+
+reference:
+- title: Overview
+  contents: multiHiCcompare-package
+- title: Creating and accessing Hicexp objects
+  desc: Combine and filter Hi-C matrices, get data and results.
+  contents: [make_hicexp, hic_filter, Hicexp-class, hic_table, results, meta, resolution, normalized, "show,Hicexp-method"]
+- title: Normalization
+  desc: Joint normalization of all datasets.
+  contents: [cyclic_loess, fastlo, hic_scale]
+- title: Difference detection
+  contents: [hic_exactTest, hic_glm]
+- title: Differentially interacting regions
+  desc: Summarize, test for enrichment, and export the results.
+  contents: [topDirs, perm_test, exportJuicebox]
+- title: Visualization
+  contents: [MD_hicexp, MD_composite, manhattan_hicexp, pval_heatmap, plot_pvals, plot_counts]
+- title: Datasets
+  contents: [HCT116_r1, HCT116_r2, HCT116_r3, HCT116_r4, HCT116_r5, HCT116_r6, hicexp2, hicexp_diff, hg19_cyto, hg38_cyto]

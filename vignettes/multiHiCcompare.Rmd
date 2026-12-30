@@ -24,7 +24,7 @@ library(multiHiCcompare)
 
 # Introduction
 
-`multiHiCcompare` is an extension of the original `HiCcompare` package. It provides functions for the joint normalization and detection of differential chromatin interactions between multiple Hi-C datasets. `multiHiCcompare` operates on processed Hi-C data in the form of chromosome-specific chromatin interaction matrices. It accepts four-column tab-separated text files storing chromatin interaction matrices in a sparse matrix format (see [Creating the hicexp object](#hicexp)). Functions to convert popular Hi-C data formats (`.hic`, `.cool`) to sparse format are available (see `?cooleHCT116_r2sparse`, and the examples below). `multiHiCcompare` differs from other packages that attempt to compare Hi-C data in that it works on processed data in chromatin interaction matrix format instead of raw sequencing data. In addition, `multiHiCcompare` provides a non-parametric method for the joint normalization and removal of biases between multiple Hi-C datasets for comparative analysis. `multiHiCcompare` also provides a general linear model (GLM) based framework for detecting differences in Hi-C data.
+`multiHiCcompare` is an extension of the original `HiCcompare` package. It provides functions for the joint normalization and detection of differential chromatin interactions between multiple Hi-C datasets. `multiHiCcompare` operates on processed Hi-C data in the form of chromosome-specific chromatin interaction matrices. It accepts four-column tab-separated text files storing chromatin interaction matrices in a sparse matrix format (see [Creating the hicexp object](#hicexp)). Functions to convert popular Hi-C data formats (`.hic`, `.cool`) to sparse format are available (see `?HiCcompare::cooler2sparse`, and the examples below). `multiHiCcompare` differs from other packages that attempt to compare Hi-C data in that it works on processed data in chromatin interaction matrix format instead of raw sequencing data. In addition, `multiHiCcompare` provides a non-parametric method for the joint normalization and removal of biases between multiple Hi-C datasets for comparative analysis. `multiHiCcompare` also provides a general linear model (GLM) based framework for detecting differences in Hi-C data.
 
 # How to use `multiHiCcompare`
 
@@ -35,28 +35,30 @@ BiocManager::install("multiHiCcompare")
 library(multiHiCcompare)
 ```
 
+Functions to convert Hi-C data to the sparse format (`cooler2bedpe`, `cooler2sparse`, `hicpro2bedpe`, `full2sparse`) are in the [HiCcompare](https://bioconductor.org/packages/HiCcompare/) package. If you need them, install it with `BiocManager::install("HiCcompare")`.
+
 ## Getting Hi-C Data
 
-You will need processed Hi-C data in the form of sparse upper triangular matrices or BEDPE files to use `multiHiCcompare`. Data is available from several sources and two examples for downloading and extracting data are listed below. If you have full Hi-C contact matrices, you can convert them to sparse upper triangular format using the full `full2sparse` function as shown in [additional functions](#addfunc)
+You will need processed Hi-C data in the form of sparse upper triangular matrices or BEDPE files to use `multiHiCcompare`. Data is available from several sources and two examples for downloading and extracting data are listed below. If you have full Hi-C contact matrices, you can convert them to sparse upper triangular format using the `HiCcompare::full2sparse` function, see [Creating the hicexp object](#hicexp).
 
 ### Extracting data from `.hic` files
 
 Hi-C data is available from several sources and in many formats. `multiHiCcompare` is built to work with the sparse upper triangular matrix format popularized by the lab of Erez Lieberman-Aiden [http://aidenlab.org/data.html](http://aidenlab.org/data.html).  If you already have Hi-C data either in the form of a sparse upper triangular matrix or a full contact matrix you can skip to the creating the `hicexp` object section. If you obtain data from the Aiden Lab in the `.hic` format you will need to first extract the matrices that you wish to compare. 
 
-  1. Download the `straw` software from [https://github.com/theaidenlab/straw/wiki](https://github.com/theaidenlab/straw/wiki) and install it.
+  1. Download the `straw` software from [https://github.com/aidenlab/straw/wiki](https://github.com/aidenlab/straw/wiki) and install it. Alternatively, the [strawr](https://CRAN.R-project.org/package=strawr) R package reads `.hic` files directly into R.
   2. Use `straw` to extract a Hi-C sparse upper triangular matrix. An example is below:
   
-Say we downloaded and uncompressed the `GSE63525_K562_combined_30.hic ` file from GEO [https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63525](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63525), direct link [ftp](ftp://ftp.ncbi.nlm.nih.gov/geo/series/GSE63nnn/GSE63525/suppl/GSE63525_K562_combined_30.hic.gz), [http](https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSE63525&format=file&file=GSE63525%5FK562%5Fcombined%5F30%2Ehic%2Egz)
+Say we downloaded and uncompressed the `GSE63525_K562_combined_30.hic` file from GEO [https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63525](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63525).
 
 To extract the raw matrix corresponding to chromosome 22 at the 500kb resolution we would use the following command within the terminal
 
-  `./straw NONE GSE63525_K562_combined_30.hic  22 22 BP 500000 > K562.chHCT116_r22.500kb.txt`
+  `./straw NONE GSE63525_K562_combined_30.hic  22 22 BP 500000 > K562.chr22.500kb.txt`
 
-This will extract the matrix from the `.hic` file and save it to the `K562.chHCT116_r22.500kb.txt` text file, in the sparse upper triangular matrix format. See more examples on how to use `straw` at [https://github.com/theaidenlab/straw/wiki/CPP#running](https://github.com/theaidenlab/straw/wiki/CPP#running). Straw requires several inputs for the extraction of data from a `.hic` file.
+This will extract the matrix from the `.hic` file and save it to the `K562.chr22.500kb.txt` text file, in the sparse upper triangular matrix format. See more examples on how to use `straw` at [https://github.com/aidenlab/straw/wiki/CPP#running](https://github.com/aidenlab/straw/wiki/CPP#running). Straw requires several inputs for the extraction of data from a `.hic` file.
 
 `<NONE/VC/VC_SQRT/KR> <hicFile(s)> <chr1>[:x1:x2] <chr2>[:y1:y2] <BP/FRAG> <binsize>`
 
-The first argument is the normalization method. For use in `multiHiCcompare` you want the raw data so you should select `NONE`. The second argument is the `.hic` file name. Next is the chromosome numbers of the matrix you want. For an intrachromosomal contact map, both should be the same as in the above example. If you want a matrix of interchromosomal interactions, you can use different chromosomes, i.e. interactions between chromosome 1 and chromosome 2 (Note that `HiCcompare` is only meant to be used on intrachromosomal interactions at this point in development). The next argument is whether you want basepair or fragment files. For `multiHiCcompare` use `BP`. The final argument is the bin size of the matrix (the resolution). To extract a matrix at a resolution of 1MB enter `10000000`. Typical bin sizes are 1MB, 500KB, 100KB, 50KB, 5KB, 1KB. Note that most matrices with resolutions higher than 100KB (i.e., matrices with resolutions of 1KB - 50KB) are typically too sparse (due to insufficient sequencing coverage) for analysis in `multiHiCcompare`. 
+The first argument is the normalization method. For use in `multiHiCcompare` you want the raw data so you should select `NONE`. The second argument is the `.hic` file name. Next is the chromosome numbers of the matrix you want. For an intrachromosomal contact map, both should be the same as in the above example. If you want a matrix of interchromosomal interactions, you can use different chromosomes, i.e. interactions between chromosome 1 and chromosome 2 (note that `multiHiCcompare` uses only intrachromosomal interactions). The next argument is whether you want basepair or fragment files. For `multiHiCcompare` use `BP`. The final argument is the bin size of the matrix (the resolution). To extract a matrix at a resolution of 1MB enter `1000000`. Typical bin sizes are 1MB, 500KB, 100KB, 50KB, 5KB, 1KB. Note that most matrices with resolutions higher than 100KB (i.e., matrices with resolutions of 1KB - 50KB) are typically too sparse (due to insufficient sequencing coverage) for analysis in `multiHiCcompare`. 
 
 From here we can import the matrix into R as you would normally for any tab-delimited file.
 
@@ -65,18 +67,23 @@ From here we can import the matrix into R as you would normally for any tab-deli
  
 ### Extracting data from `.cool` files
 
-The `cooler` software, [http://cooler.readthedocs.io/en/latest/index.html](http://cooler.readthedocs.io/en/latest/index.html), allows access to a large collection of Hi-C data. The cooler index [ftp://cooler.csail.mit.edu/coolers](ftp://cooler.csail.mit.edu/coolers) contains Hi-C data for `hg19` and `mm9` from many different sources. To use data in the `.cool` format in `HiCcompare` follow these steps:
+Hi-C data in the `.cool` format, used by the [cooler](https://cooler.readthedocs.io/en/latest/) software, are available from [GEO](https://www.ncbi.nlm.nih.gov/geo/) and the [4DN data portal](https://data.4dnucleome.org/). To use them in `multiHiCcompare`, follow these steps:
 
-  1. Download and install `cooler` from [http://cooler.readthedocs.io/en/latest/index.html](http://cooler.readthedocs.io/en/latest/index.html)
-  2. Download a `.cool` file from the cooler index [ftp://cooler.csail.mit.edu/coolers](ftp://cooler.csail.mit.edu/coolers).
-  3. Say we downloaded the `Dixon2012-H1hESC-HindIII-allreps-filtered.1000kb.cool` file. See `cooler dump --help` for data extraction options. To extract the contact matrix we use the following commands in the terminal:  
-  `cooler dump --join Dixon2012-H1hESC-HindIII-allreps-filtered.1000kb.cool > dixon.hESC.1000kb.txt`
+  1. Download and install `cooler` from [https://cooler.readthedocs.io/en/latest/](https://cooler.readthedocs.io/en/latest/)
+  2. Download a `.cool` file, e.g., `GSM5981806_HiC_UT242.cool` from GEO [GSE199695](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE199695).
+  3. See `cooler dump --help` for data extraction options. To extract the contact matrix we use the following command in the terminal:  
+  `cooler dump --join GSM5981806_HiC_UT242.cool > GSM5981806_HiC_UT242.txt`
   4. Read in the text file as you would any tab-delimited file in R  
-  `hesc1000kb <- read.table("dixon.hESC.1000kb.txt", header = FALSE)`
-  5. Convert to a sparse upper triangular matrix using the `HiCcompare::cooler2sparse` function.  
-  `sparse <- cooler2sparse(hesc1000kb) `
-  6. Repeat the steps for another Hi-C dataset that you wish to compare to the first dataset.
+  `UT242 <- read.table("GSM5981806_HiC_UT242.txt", header = FALSE)`
+  5. Repeat the steps for the other Hi-C datasets. These data are in the 7 column BEDPE format and can be entered into `make_hicexp()` without conversion.
 
+Alternatively, single-resolution `.cool` files can be read directly into R. 
+
+```{r, eval=FALSE}
+dat <- HiCcompare::cooler2bedpe(path = "GSM5981806_HiC_UT242.cool")
+# combine intrachromosomal matrices into one table
+UT242 <- do.call(rbind, dat$cis)
+```
 
 ### Using data from HiC-Pro
 
@@ -92,8 +99,9 @@ dat <- HiCcompare::hicpro2bedpe(mat, bed)
 #   The first list, dat$cis, contains the intrachromosomal contact matrices
 # NOTE: dat$trans contains the interchromosomal 
 #   contact matrix which is not used in multiHiCcompare.
+# combine intrachromosomal matrices into one table
+sample1 <- do.call(rbind, dat$cis)
 ```
-
 
 See the help using `?HiCcompare::hicpro2bedpe` for more details.
 
@@ -122,7 +130,7 @@ where `numCores` is the user-set number of processing cores to be used. For para
 
 ### Sparse upper triangular format
 
-A sparse matrix format represents a relatively compact and human-readable way to store pair-wise interactions. It is a tab-delimited text format containing three columns: "region1" - a start coordinate (in bp) of the first region, "region2" a start coordinate of the second region, and "IF" - the interaction frequency between them (IFs). Zero IFs are dropped (hence, the _sparse_ format). Since the full matrix of chromatin interactions is symmetric, only the upper triangular portion, including the diagonal, is stored. Typically matrices in this format are stored in separate text files for each chromosome. For use in `multiHiCcompare`, you will need to add a column for the chromosome number. The chromosome number should be entered as just the number. Chromosomes such as X, Y, etc. should be entered as 23, 24, etc. If you are planning to analyze data for more than a single chromosome, you will need to concatenate these matrices together. A sparse Hi-C matrix ready to be input into `multiHiCcompare` should look like the following:
+A sparse matrix format represents a relatively compact and human-readable way to store pair-wise interactions. It is a tab-delimited text format containing three columns: "region1" - a start coordinate (in bp) of the first region, "region2" a start coordinate of the second region, and "IF" - the interaction frequency between them (IFs). Zero IFs are dropped (hence, the _sparse_ format). Since the full matrix of chromatin interactions is symmetric, only the upper triangular portion, including the diagonal, is stored. Typically matrices in this format are stored in separate text files for each chromosome. For use in `multiHiCcompare`, you will need to add a column for the chromosome before them. Chromosome names should be numbers, X, or Y, with or without "chr". They are stored as numbers, X and Y become 23 and 24. If you are planning to analyze data for more than a single chromosome, you will need to concatenate these matrices together. A sparse Hi-C matrix ready to be input into `multiHiCcompare` should look like the following:
 
 ```{r}
 data("HCT116_r1") # load example sparse matrix
@@ -138,15 +146,17 @@ If you have full Hi-C contact matrices you can convert them to sparse upper tria
 Say we have data from 2 experimental conditions with 2 samples each. We can make a `hicexp` object by doing the following.
 
 ```{r}
-data("HCT116_r1", "HCT116_r2", "HCT116_r3", "HCT116_r4")
-hicexp1 <- make_hicexp(HCT116_r1, HCT116_r2, HCT116_r3, HCT116_r4, 
+data("HCT116_r1", "HCT116_r2", "HCT116_r4", "HCT116_r5")
+hicexp1 <- make_hicexp(HCT116_r1, HCT116_r2, HCT116_r4, HCT116_r5, 
                        groups = c(0, 0, 1, 1), 
                        zero.p = 0.8, A.min = 5, filter = TRUE,
                        remove.regions = hg19_cyto)
 hicexp1
 ```
 
-The `groups` option specifies the experimental groups. You must enter a vector the length of the number of Hi-C matrices with indicators for which group each matrix belongs to. An optional covariate `data.frame` with rows corresponding the Hi-C matrices and columns for each additional covariate can be provided with the `covariates` option. 
+The `groups` option specifies the experimental groups. You must enter a vector the length of the number of Hi-C matrices with indicators for which group each matrix belongs to. An optional covariate `data.frame` with rows corresponding to the Hi-C matrices and columns for each additional covariate can be provided with the `covariates` option. 
+
+The first group is the reference, i.e., positive log fold changes indicate higher interaction frequencies in the second group. Groups are ordered alphabetically, which may not be what you need, e.g., "treated" precedes "untreated". Use a factor to define the order, `groups = factor(c("untreated", "untreated", "treated", "treated"), levels = c("untreated", "treated"))`.
 
 Filtering can be performed when creating a `hicexp` object using the `zero.p` and `A.min` options in the `make_hicexp` function. The `zero.p` option allows for filtering by the proportion of zero IFs for an interaction. The `A.min` allows for filtering by a minimum average IF value. These options can be used together or individually to filter your data. Filtering is important to remove interactions with lots of 0 IFs and low average expression. These interactions tend to not be very interesting and can easily become a false positive during difference detection. Additionally, removing these interactions will increase the computational speed of `multiHiCcompare`. If for some reason you do not want to filter the data simply set `filter = FALSE`.
 
@@ -159,13 +169,13 @@ data("hg38_cyto")
 hg19_cyto
 ```
 
-By default, the `make_hicexp` object will have the `remove.regions` option set to use the `hg19_cyto` object. If your data was not aligned to hg19 or you want other regions to be removed, you can create a `GenomicRanges` object containing the ranges to be removed and the `remove.regions` option to this object. 
+By default, the `make_hicexp` function will remove the `hg19_cyto` regions and print the number of removed interactions. If your data was not aligned to hg19 or you want other regions to be removed, you can create a `GenomicRanges` object containing the ranges to be removed and set the `remove.regions` option to this object. Set `remove.regions = NULL` to keep all regions.
 
 
 
 ### The `hicexp` object
 
-The `hicexp` S4 class has several slots which can be accessed with the accessor functions `hic_table()`, `results()`, and `meta()`. The `hic_table` slot contains the Hi-C matrix in sparse format. The first four columns are the chromosome, region1 start location, region2 start location, and unit distance. All following chromosomes represent the IFs for that interacting pair from each sample. The `comparison` slot is empty at creation but will be filled following use of one of the comparison functions. It contains the same first four columns as the `hic_table` slot, but also has the logFC - log fold change between conditions, logCPM - log counts per million, p.value, and p.adj - multiple testing corrected p-value columns which indicate the significance of the difference for each interacting pair of regions between the conditions. Access the `comparison` slot using `results()`. The `metadata` slot contains the `data.frame` of covariates for the experiment. Access the `metadata` slot by using `meta()`. The other slots are mainly for internal use, and the typical user does not need to be concerned with them. 
+The `hicexp` S4 class has several slots which can be accessed with the accessor functions `hic_table()`, `results()`, and `meta()`. The `hic_table` slot contains the Hi-C matrix in sparse format. The first four columns are the chromosome, region1 start location, region2 start location, and unit distance. All following columns contain the IFs for that interacting pair from each sample. The `comparison` slot is empty at creation but will be filled following use of one of the comparison functions. It contains the same first four columns as the `hic_table` slot, but also has the logFC - log fold change between conditions, logCPM - log counts per million, p.value, and p.adj - multiple testing corrected p-value columns which indicate the significance of the difference for each interacting pair of regions between the conditions. Access the `comparison` slot using `results()`. The `metadata` slot contains the `data.frame` of covariates for the experiment. Access the `metadata` slot by using `meta()`. The other slots are mainly for internal use, and the typical user does not need to be concerned with them. 
 
 
 
@@ -198,7 +208,7 @@ The cyclic loess algorithm proceeds through the following steps.
 
 To perform cyclic loess on your Hi-C data you will need to use the `cyclic_loess()` function as shown below:
 
-```{r}
+```{r, fig.alt="MD plots of all pairs of samples after cyclic loess normalization"}
 hicexp1 <- cyclic_loess(hicexp1, verbose = FALSE, 
                         parallel = FALSE, span = 0.2)
 # make MD plot
@@ -227,7 +237,7 @@ In addition to the standard cyclic loess method, `multiHiCcompare` also implemen
 You can perform fastlo normalization on your data as follows:
 
 
-```{r}
+```{r, fig.alt="MD plots of all pairs of samples after fastlo normalization"}
 data("hicexp2")
 # perform fastlo normalization
 hicexp2 <- fastlo(hicexp2, verbose = FALSE, parallel = FALSE)
@@ -243,7 +253,9 @@ Again, the above MD plots show the normalized data. `fastlo()` can also make use
 
 `multiHiCcompare` provides two main ways to perform a differential comparison between the groups or conditions of your Hi-C experiment. For simple experiments where only a comparison between two groups is being made, the `hic_exactTest()` function can be used. For more complex experiments with covariates or multiple groups, the `hic_glm()` function should be used. Both of these functions make use of the `edgeR` package for fitting negative binomial models to the Hi-C data. For the difference detection steps, `multiHiCcompare` first splits the data up by distance using the progressive pooling described in the fastlo section. Each distance pool is then treated similarly to an independent RNA-seq data matrix on which `edgeR`'s functions are applied to fit the specified model. This process is illustrated in Figure 1 below.
 
-![](multiHiCcompare_glm.png)
+```{r, echo=FALSE, fig.alt="Interaction frequencies at the same distance from several Hi-C matrices are combined into one matrix for each distance"}
+knitr::include_graphics("multiHiCcompare_glm.png")
+```
 
 **Figure 1.** The off-diagonal analysis of multiple Hi-C replicates. Dashed lines represent the off-diagonal vectors of interaction frequencies at a given distance between interacting regions. Right: Converted into a matrix format similar to RNA-seq data, IFs can be loess normalized, variance across replicates can be estimated using an empirical Bayes approach, and differences can be detected using log-linear GLMs. 
 
@@ -252,7 +264,7 @@ Again, the above MD plots show the normalized data. `fastlo()` can also make use
 
 For simple Hi-C experiments the `hic_exactTest()` function can be used as shown below:
 
-```{r}
+```{r, fig.alt="MD plot of log fold changes between groups, significant differences are highlighted"}
 hicexp1 <- hic_exactTest(hicexp1, p.method = 'fdr', 
                          parallel = FALSE)
 
@@ -285,7 +297,7 @@ hicexp2 <- hic_glm(hicexp2, design = d, coef = 2, method = "QLFTest", p.method =
 ```
 
 
-There are three methods by which `hic_glm()` can be performed. The default method is to the use the `QLFTest` which makes use of the quasi-likelihood model. Additionally, there is the `LRTest` which conducts a likelihood ratio test. The final method is the `Treat` method which conducts a test relative to a specified fold change threshold. For this option, the `M` option will need to be used to specify the log2 fold change threshold.
+There are three methods by which `hic_glm()` can be performed. The default method is to use the `QLFTest` which makes use of the quasi-likelihood model. It is recommended because of the better control of false positives. Additionally, there is the `LRTest` which conducts a likelihood ratio test. The final method is the `Treat` method which conducts a test relative to a specified fold change threshold. For this option, the `M` option will need to be used to specify the log2 fold change threshold.
 
 ```{r, eval=FALSE}
 # use Treat option
@@ -313,13 +325,13 @@ head(counts)
 
 The resulting table when `return_df = 'bed'` is used can be input into the following plot function to visualize the p-values of the top differentially interacting regions (DIRs).
 
-```{r}
+```{r, fig.alt="Manhattan plot of p-values of the top differentially interacting regions"}
 plot_pvals(counts)
 ```
 
 Or to visualize the counts of the top DIRs.
 
-```{r}
+```{r, fig.alt="Manhattan plot of the number of differential interactions of the top differentially interacting regions"}
 plot_counts(counts)
 ```
 
@@ -329,19 +341,19 @@ plot_counts(counts)
 
 There are several other functions included in `multiHiCcompare`. `manhattan_hicexp()` produces a Manhattan plot for the results of a comparison to identify "hotspot" regions of the genome where large numbers of significant differences are found.
 
-```{r}
-manhattan_hicexp(hicexp1, p.adj_cutoff = "standard")
+```{r, fig.alt="Manhattan plot of p-values of all interactions on chromosome 22"}
+manhattan_hicexp(hicexp1, pval_aggregate = "standard")
 ```
 
 There is also the MD plotting function `MD_hicexp()` which will plot MD plots for each unique pair of samples in the `hicexp` object.
 
-```{r}
+```{r, fig.alt="MD plots of all pairs of samples in two rows and three columns"}
 MD_hicexp(hicexp1, prow = 2, pcol = 3)
 ```
 
 The `MD_composite()` function will plot a composite MD plot of the results of a comparison where the significant differences are highlighted.
 
-```{r}
+```{r, fig.alt="MD plot of log fold changes between groups, significant differences are highlighted"}
 MD_composite(hicexp1)
 ```
 

@@ -1,0 +1,17 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^doc$
+^Meta$
+^LICENSE\.md$
+^\.github$
+^_pkgdown\.yml$
+^docs$
+^reference$
+^articles$
+^README\.ai$
+^check\.Renviron$
+^.*\.DS_Store$
+^\.RData$
+^\.Rhistory$
+^.*\.Rcheck$
+^.*\.tar\.gz$
