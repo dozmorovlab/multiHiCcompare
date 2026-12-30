@@ -10,19 +10,20 @@ An object of class \code{data.frame} with 56744 rows and 4 columns.
 \source{
 Data from Rao 2017. See their website at
     \url{http://www.aidenlab.org/}
-     Or the the GEO link to download the data
+     Or the GEO link to download the data
     \url{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE104888}
 }
 \usage{
 HCT116_r3
 }
 \value{
-A matrix
+A data.frame
 }
 \description{
-A matrix object with 4 columns and 56744-C data.
-   Sample 3 of 7 included as example Hi-C data.
+A data.frame with 4 columns and 56744 rows. 
+   Sample 3 of 6 included as example Hi-C data.
    This is replicate 3 of HCT-116 cell
-    line at 100KB resolution from chHCT116_r22.
+    line at 100KB resolution from chr22. Samples 1-3 and
+    4-6 are two experimental groups.
 }
 \keyword{datasets}

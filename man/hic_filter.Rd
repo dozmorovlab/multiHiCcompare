@@ -4,13 +4,18 @@
 \alias{hic_filter}
 \title{Perform filtering on a Hi-C experiment}
 \usage{
-hic_filter(hicexp, zero.p = 0.8, A.min = 5, remove.regions = hg19_cyto)
+hic_filter(
+  hicexp,
+  zero.p = 0.8,
+  A.min = 5,
+  remove.regions = multiHiCcompare::hg19_cyto
+)
 }
 \arguments{
 \item{hicexp}{A hicexp object.}
 
 \item{zero.p}{The proportion of zeros in a row to filter by. 
-If the proportion of zeros in a row is <= zero.p
+If the proportion of zeros in a row is > zero.p
 the row will be filtered out, i.e. zero.p = 1 means
 nothing is filtered based on zeros and zero.p = 0 
 will filter rows that have any zeros.}
@@ -18,16 +23,17 @@ will filter rows that have any zeros.}
 \item{A.min}{The minimum average expression value
 (row mean) for an interaction pair. If the 
 interaction pair has an average expression 
-value less than A.min the row will be filtered
-out.}
+value less than or equal to A.min the row will 
+be filtered out.}
 
 \item{remove.regions}{A GenomicRanges object indicating
 specific regions to be filtered out. By default
 this is the hg19 centromeric, gvar, and stalk
 regions. Also included in the package is
 hg38_cyto. If your data is not hg19 you will 
-need to substitute this file. To choose not 
-to filter any regions set regions = NULL.}
+need to substitute this file. Chromosome names can
+be with or without "chr". To choose not to filter any
+regions set remove.regions = NULL.}
 }
 \value{
 A hicexp object.

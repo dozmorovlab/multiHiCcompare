@@ -24,20 +24,25 @@
 #'     the groups. These exact tests are applied to the Hi-C data
 #'     on a distance group basis using "progressive pooling" of 
 #'     distances. 
+#'     
+#'     Positive logFC values indicate higher interaction frequencies
+#'     in the second group as compared with the first, reference, 
+#'     group. The order of groups is defined by the levels of the 
+#'     \code{groups} factor in \code{\link{make_hicexp}}, sorted 
+#'     alphabetically by default. To change the reference group, use, e.g.,
+#'     \code{factor(groups, levels = c("untreated", "treated"))}.
 #' @return A hicexp object with the comparison slot filled.
 #'
 #' @export
 #' @import edgeR
 #' @examples 
-#' \dontrun{
 #' data("hicexp_diff")
-#' hicexp_diff <- hic_exactTest(hicexp_diff)}
-#' 
+#' hicexp_diff <- hic_exactTest(hicexp_diff)
 
 hic_exactTest <- function(hicexp, parallel = FALSE, p.method = "fdr", max.pool = 0.7) {
   # check to make sure hicexp is normalized
   if (!normalized(hicexp)) {
-    warning("You should normalize the data before entering it into hic_glm")
+    warning("You should normalize the data before entering it into hic_exactTest")
   }
   # check to make sure there are only 2 groups
   if ( length(unique(meta(hicexp)$group)) != 2) {
@@ -92,6 +97,9 @@ hic_exactTest <- function(hicexp, parallel = FALSE, p.method = "fdr", max.pool =
 #'     equal to zero.
 #' @param coef integer or character index vector indicating which 
 #'     coefficients of the linear model are to be tested equal to zero. 
+#'     If several coefficients or contrasts are entered, they are tested
+#'     together, and logFC is reported for each of them. This is not 
+#'     available for the "Treat" method.
 #' @param method The test method to be performed. Should be one of
 #'    "QLFTest", "LRTest", or "Treat".
 #' @param M The log2 fold change value for a TREAT analysis.
@@ -121,7 +129,8 @@ hic_exactTest <- function(hicexp, parallel = FALSE, p.method = "fdr", max.pool =
 #'     \code{LRTest} uses edgeR's glmFit and glmLRT functions which uses
 #'     a interaction-wise negative binomial general linear model.
 #'     This method uses a likelihood ratio test for the coefficients
-#'     specified in the model. \cr
+#'     specified in the model. It may have more false positives than 
+#'     \code{QLFTest}. \cr
 #'     \code{Treat} uses edgeR's glmTreat function which performs a test
 #'     for differential expression with a minimum required fold-change
 #'     threshold imposed. It tests whether the absolute value of the 
@@ -133,11 +142,9 @@ hic_exactTest <- function(hicexp, parallel = FALSE, p.method = "fdr", max.pool =
 #' @importFrom data.table rbindlist
 #' @export
 #' @examples 
-#' \dontrun{
 #' data("hicexp_diff")
 #' d <- model.matrix(~factor(meta(hicexp_diff)$group) + factor(c(1,2,1,2)))
-#' hicexp_diff <- hic_glm(hicexp_diff, design = d, coef = 2)}
-#' 
+#' hicexp_diff <- hic_glm(hicexp_diff, design = d, coef = 2)
 hic_glm <- function(hicexp, design, contrast = NA, coef = NA, 
                     method = "QLFTest", M = 1, p.method = "fdr", 
                     parallel = FALSE, max.pool = 0.7) {
@@ -152,6 +159,10 @@ hic_glm <- function(hicexp, design, contrast = NA, coef = NA,
   if ( (is.na(contrast[1]) & is.na(coef[1])) || 
        (!is.na(contrast[1]) & !is.na(coef[1])) ) {
     stop("You must enter a value for contrast or a coef, but not both")
+  }
+  
+  if (method == "Treat" && (length(coef) > 1 || NCOL(contrast) > 1)) {
+    stop("The Treat method can test only one coef or contrast")
   }
   
   # First need to split up hic_table by chr and then by distance
@@ -169,15 +180,17 @@ hic_glm <- function(hicexp, design, contrast = NA, coef = NA,
                          design = design)
 
   
-  # fit the GLM
-  fit <- smartApply(parallel, dge_list, edgeR::glmQLFit, design = design)
+  # fit the GLM. The likelihood ratio test needs interaction-specific 
+  # dispersions, glmQLFit uses the same dispersion for all interactions
+  glm_fit <- if (method == "LRTest") edgeR::glmFit else edgeR::glmQLFit
+  fit <- smartApply(parallel, dge_list, glm_fit, design = design)
 
   
   ## Perform test based on method and contrast/coef specified 
   
     # QL F-test test
     if (method == "QLFTest") {
-      if (is.na(coef)) {
+      if (is.na(coef[1])) {
         result <- smartApply(parallel, fit, edgeR::glmQLFTest,
                                          contrast = contrast)
       } else {
@@ -187,7 +200,7 @@ hic_glm <- function(hicexp, design, contrast = NA, coef = NA,
     }
     # Likelihood Ratio Test
     if (method == "LRTest") {
-      if (is.na(coef)) {
+      if (is.na(coef[1])) {
         result <- smartApply(parallel, fit, edgeR::glmLRT,
                                          contrast = contrast)
       } else {
@@ -197,7 +210,7 @@ hic_glm <- function(hicexp, design, contrast = NA, coef = NA,
     }
     # TREAT Analysis based on a minimum log2 fold change specified as M
     if (method == "Treat") {
-      if (is.na(coef)) {
+      if (is.na(coef[1])) {
         result <- smartApply(parallel, fit, edgeR::glmTreat,
                                          contrast = contrast, lfc = M)
       } else {
@@ -251,6 +264,14 @@ hic_glm <- function(hicexp, design, contrast = NA, coef = NA,
 .hictable2DGEList <- function(hic_table, covariates) {
   # convert IFs into a matrix
   IFs <- as.matrix(hic_table[, -c("chr", "region1", "region2", "D"), with = FALSE])
+  # edgeR cannot analyze samples without interactions
+  empty <- colnames(IFs)[colSums(IFs) == 0]
+  if (length(empty) > 0) {
+    stop("No interactions in ", toString(empty), " on chromosome ", 
+         hic_table$chr[1], " at unit distances ", min(hic_table$D), "-", 
+         max(hic_table$D), ". Remove this chromosome or use lower zero.p in ",
+         "hic_filter() to remove interactions with zero IFs.")
+  }
   # create DGEList 
   dge <- DGEList(counts = IFs, samples = covariates)
   return(dge)

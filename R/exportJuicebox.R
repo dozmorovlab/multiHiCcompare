@@ -2,7 +2,9 @@
 #' 
 #' @param hicexp A hicexp object which has been compared.
 #' @param logfc_cutoff The logFC value you wish to filter
-#'    by. Defaults to 1.
+#'    by. Defaults to 1. If several coefficients or contrasts
+#'    were tested together, at least one logFC should pass 
+#'    the cutoff.
 #' @param logcpm_cutoff The logCPM cutoff you wish to
 #'    filter by. Defaults to 1.
 #' @param p.adj_cutoff The adjusted p-value cutoff you wish to filter
@@ -15,6 +17,10 @@
 #'     value in form of "0,0,255". Defaults to color code for
 #'     blue. This will determine the color of the annotations
 #'     on the Juicebox heatmap. 
+#' @param chrXY Logical, should chromosomes 23 and 24 be exported
+#'     as chrX and chrY? Defaults to TRUE, unless the data include
+#'     higher chromosome numbers, i.e., the genome has more 
+#'     autosomes. 
 #' @details This function is meant to filter the results of
 #'     multiHiCcompare and export the significant 
 #'     differentially interacting regions into a text file which
@@ -27,29 +33,29 @@
 #' @export
 #' @examples 
 #' data('hicexp_diff')
-#' exportJuicebox(hicexp_diff, file_name = "juiceboxAnnotations.txt") 
+#' exportJuicebox(hicexp_diff, file_name = tempfile(fileext = ".txt")) 
 
 exportJuicebox <- function(hicexp, logfc_cutoff = 1, logcpm_cutoff = 1, p.adj_cutoff = 0.01,
                            D_cutoff = 1, file_name = "juiceboxAnnotations.txt",
-                           color = "0,0,255") {
-  # check that data has been compared
-  if (nrow(results(hicexp)) < 1) {
-    stop("Differences must be detected before making a manhattan plot.")
+                           color = "0,0,255", chrXY = max(results(hicexp)$chr) <= 24) {
+  # filter interactions
+  res <- .filter_results(hicexp, logfc_cutoff, logcpm_cutoff, p.adj_cutoff, D_cutoff)
+  # names of sex chromosomes should match the .hic file
+  chr <- sprintf("chr%s", res$chr)
+  if (chrXY && any(res$chr %in% c(23, 24))) {
+    message("Chromosomes 23 and 24 are exported as chrX and chrY")
+    chr[res$chr == 23] <- "chrX"
+    chr[res$chr == 24] <- "chrY"
   }
-  # make results object
-  res <- results(hicexp)
-  # filter
-  res <- res[logCPM >= logcpm_cutoff & abs(logFC) >= logfc_cutoff & p.adj <= p.adj_cutoff & D >= D_cutoff, ]
-  # reformat
-  res$chr1 <- paste0('chr', res$chr)
-  res$chr2 <- paste0('chr', res$chr)
-  res$end1 <- res$region1 + resolution(hicexp) #- 1
-  res$end2 <- res$region2 + resolution(hicexp) #- 1
-  # res <- res[, c("chr1", "region1", "region2", 'chr2', 'end1', 'end2')]
-  res <- res[, c("chr1", "region1", "end1", 'chr2', 'region2', 'end2')]
-  res <- res[order(res$chr1, res$region1, res$region2)]
-  res$color <- color
-  res$comment <- "significant differentially interacting region"
-  colnames(res) <- c('chr1', 'x1', 'x2', 'chr2', 'y1', 'y2', 'color', 'comment')
+  # Juicebox cannot read coordinates in scientific notation, e.g., 1e+06
+  coordinate <- function(x) format(x, scientific = FALSE, trim = TRUE)
+  res <- data.frame(chr1 = chr, 
+                    x1 = coordinate(res$region1), 
+                    x2 = coordinate(res$region1 + resolution(hicexp)),
+                    chr2 = chr, 
+                    y1 = coordinate(res$region2), 
+                    y2 = coordinate(res$region2 + resolution(hicexp)),
+                    color = rep(color, nrow(res)), 
+                    comment = rep("significant differentially interacting region", nrow(res)))
   write.table(res, file = file_name, quote = FALSE, sep = '\t', row.names = FALSE, col.names = TRUE)
 }

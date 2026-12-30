@@ -19,7 +19,8 @@ perm_test(
 
 \item{feature}{A GRanges object containing locations for
 a genomic feature you would like to test for enrichment
-in the differentially interacting regions (DIRs).}
+in the differentially interacting regions (DIRs). 
+Chromosome names can be with or without "chr".}
 
 \item{p.adj_cutoff}{The adjusted p-value cutoff for
 declaring a region significant. See ?topDirs for
@@ -32,12 +33,8 @@ for more information. Defaults to 1.}
 \item{num.perm}{The number of permutations to run.
 Defaults to 1000.}
 
-\item{pval_aggregate}{Method to aggregate region-specific p-values.
-If a region differentially interacts with several other regions,
-the p-values are aggregated using a 'max' method (Default, select maximum
-p-value, most conservative), or the Fisher ('fisher'), Lancaster ('lancaster'),
-or Sidak ('sidak') methods (see 'aggregate' package).
-regions, it is assigned a single p-value aggregated from several. See ?topDirs}
+\item{pval_aggregate}{Method to aggregate region-specific p-values,
+see ?topDirs. It does not affect the permutation p-value.}
 }
 \value{
 The permutation p-value
@@ -46,10 +43,15 @@ The permutation p-value
 Perform a permutation test to check enrichment of a genomic
     feature with DIRs detected by multiHiCcompare
 }
+\details{
+The number of overlaps between the feature and DIRs is
+     compared with the numbers of overlaps for the same number of 
+     regions randomly selected from all regions tested for differences.
+     The p-value is the proportion of permutations, including the
+     observed one, with at least as many overlaps as observed.
+}
 \examples{
-\dontrun{
 data("hicexp_diff")
 data("hg19_cyto")
-perm_test(hicexp_diff, hg19_cyto)
-}
+perm_test(hicexp_diff, hg19_cyto, p.adj_cutoff = 0.01, num.perm = 100)
 }

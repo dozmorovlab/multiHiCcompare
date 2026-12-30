@@ -40,11 +40,16 @@ This function performs the edgeR exact test on a per distance
     by Robinson and Smyth (2008) for a difference in mean between
     the groups. These exact tests are applied to the Hi-C data
     on a distance group basis using "progressive pooling" of 
-    distances.
+    distances. 
+    
+    Positive logFC values indicate higher interaction frequencies
+    in the second group as compared with the first, reference, 
+    group. The order of groups is defined by the levels of the 
+    \code{groups} factor in \code{\link{make_hicexp}}, sorted 
+    alphabetically by default. To change the reference group, use, e.g.,
+    \code{factor(groups, levels = c("untreated", "treated"))}.
 }
 \examples{
-\dontrun{
 data("hicexp_diff")
-hicexp_diff <- hic_exactTest(hicexp_diff)}
-
+hicexp_diff <- hic_exactTest(hicexp_diff)
 }

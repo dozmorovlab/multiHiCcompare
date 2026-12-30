@@ -26,7 +26,10 @@ contrasts of the linear model coefficients to be tested
 equal to zero.}
 
 \item{coef}{integer or character index vector indicating which 
-coefficients of the linear model are to be tested equal to zero.}
+coefficients of the linear model are to be tested equal to zero. 
+If several coefficients or contrasts are entered, they are tested
+together, and logFC is reported for each of them. This is not 
+available for the "Treat" method.}
 
 \item{method}{The test method to be performed. Should be one of
 "QLFTest", "LRTest", or "Treat".}
@@ -68,7 +71,8 @@ This function performs the specified edgeR GLM based test
     \code{LRTest} uses edgeR's glmFit and glmLRT functions which uses
     a interaction-wise negative binomial general linear model.
     This method uses a likelihood ratio test for the coefficients
-    specified in the model. \cr
+    specified in the model. It may have more false positives than 
+    \code{QLFTest}. \cr
     \code{Treat} uses edgeR's glmTreat function which performs a test
     for differential expression with a minimum required fold-change
     threshold imposed. It tests whether the absolute value of the 
@@ -76,9 +80,7 @@ This function performs the specified edgeR GLM based test
     option.
 }
 \examples{
-\dontrun{
 data("hicexp_diff")
 d <- model.matrix(~factor(meta(hicexp_diff)$group) + factor(c(1,2,1,2)))
-hicexp_diff <- hic_glm(hicexp_diff, design = d, coef = 2)}
-
+hicexp_diff <- hic_glm(hicexp_diff, design = d, coef = 2)
 }

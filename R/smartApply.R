@@ -6,6 +6,7 @@
 #' @param FUN The function to be applied.
 #' @param ... Additional arguments for bplapply or lapply.
 #' @return results of lapply or bplapply
+#' @keywords internal
 
 
 smartApply <- function(parallel, x, FUN, ...) {

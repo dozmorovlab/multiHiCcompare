@@ -18,7 +18,9 @@ topDirs(
 \item{hicexp}{A hicexp object which has been compared.}
 
 \item{logfc_cutoff}{The logFC value you wish to filter
-by. Defaults to 1.}
+by. Defaults to 1. If several coefficients or contrasts
+were tested together, at least one logFC should pass 
+the cutoff.}
 
 \item{logcpm_cutoff}{The logCPM cutoff you wish to
 filter by. Defaults to 1.}
@@ -35,10 +37,9 @@ by the function. Options are "bed" and "pairedbed" (Default).}
 
 \item{pval_aggregate}{Method to aggregate region-specific p-values.
 If a region differentially interacts with several other regions,
-the p-values are aggregated using a 'max' method (Default, select maximum
-p-value, most conservative), or the Fisher ('fisher')
-or Sidak ('sidak') methods.
-regions, it is assigned a single p-value aggregated from several}
+the adjusted p-values are aggregated using a 'max' method (Default, 
+select maximum p-value, most conservative), or the Fisher ('fisher')
+or Sidak ('sidak') methods.}
 }
 \value{
 A data.table containing the filtered results.

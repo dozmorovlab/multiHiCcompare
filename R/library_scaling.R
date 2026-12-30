@@ -41,14 +41,11 @@ hic_scale <- function(hicexp) {
 .scale_chr <- function(tab) {
   # extract IF matrix
   IFs <- as.matrix(tab[, -c("chr", "region1", "region2", "D")])
-  # get min library size
-  min.lib <- min(colSums(IFs)) 
-  # perform scaling based on min lib size
-  scaled_IFs <- apply(IFs, 2, function(x) {
-    scale.factor <- sum(x) / min.lib
-    new.IF <- x / scale.factor
-    return(new.IF)
-  })
+  # perform scaling based on min library size. Samples without interactions on 
+  # this chromosome are not scaled
+  lib <- colSums(IFs)
+  scale.factor <- ifelse(lib > 0, lib / min(lib[lib > 0]), 1)
+  scaled_IFs <- sweep(IFs, 2, scale.factor, "/")
   # recombine table
   new_table <- cbind(tab[, c('chr', 'region1', 'region2', 'D')], scaled_IFs)
   return(new_table)
